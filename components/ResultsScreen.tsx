@@ -12,6 +12,11 @@ export default function ResultsScreen({ run, onSeeBoards }: Props) {
         <ScreenHeading>Matchbooks pocketed: {run.pocketed.length}</ScreenHeading>
         <p className="lead"><strong>{run.score.toLocaleString("en-US")} points</strong> · You got to matchbook {run.roundNumber}</p>
 
+        {/* Above the matchbooks, so a long list never pushes these off the screen. */}
+        <ShareGamePair run={run}>
+          <button className="main-button" onClick={onSeeBoards}>See the leaderboard</button>
+        </ShareGamePair>
+
         {run.pocketed.length > 0 && (
           <ul className="haul" aria-label="Matchbooks you pocketed">
             {run.pocketed.map(({ name, neighborhood, cover }, i) => (
@@ -36,12 +41,6 @@ export default function ResultsScreen({ run, onSeeBoards }: Props) {
             </p>
           </div>
         )}
-
-        <div className="bottom-actions">
-          <ShareGamePair run={run}>
-            <button className="main-button" onClick={onSeeBoards}>See the leaderboard</button>
-          </ShareGamePair>
-        </div>
       </div>
     </main>
   );

@@ -38,7 +38,7 @@ export default function Game() {
   if (run.status === "playing") {
     return (
       <PlayScreen
-        key={run.roundNumber}
+        key={run.id}
         run={run}
         onAnswer={(guess, secondsLeft, asTyped) => submitAnswer(run.id, run.roundNumber, guess, secondsLeft, asTyped)}
         onTimeUp={() => giveUpRound(run.id, run.roundNumber)}

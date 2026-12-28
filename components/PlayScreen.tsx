@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { isBlankGuess } from "@/game/answers";
 import { ANSWER_DELAY_MS, GUESS_SECONDS, HURRY_SECONDS, LEVEL_UP_MS, NEXT_DELAY_MS, POINTS } from "@/game/config";
 import type { AnswerReply, RunView } from "@/game/view";
@@ -37,7 +37,10 @@ const ignoreHeldKey = (event: KeyboardEvent) => {
 /** Whole seconds until a time, rounded up so the clock only says 0 when the time is gone. */
 const timeUntil = (time: number) => Math.max(0, Math.ceil((time - Date.now()) / 1000));
 
-/** One round. Each round gets a fresh copy, so the guess and the countdown always start over. */
+/**
+ * The rounds of one game. It stays in place from round to round, because replacing the text box
+ * would close a phone's keyboard and resize the whole screen.
+ */
 export default function PlayScreen({ run, onAnswer, onTimeUp, onNext, onPause, onResume, onUpdate, onHome }: Props) {
   const [guess, setGuess] = useState("");
   const [pending, setPending] = useState<Pending | null>(null);
@@ -62,6 +65,9 @@ export default function PlayScreen({ run, onAnswer, onTimeUp, onNext, onPause, o
   const { mode, roundNumber } = run;
   const answered = run.result !== null;
   const outOfTime = secondsLeft === 0 && !answered;
+  /** On a phone, the text box keeps the keyboard open through the result, so the layout holds still. */
+  const holdKeyboard = mode === "type" && !paused && keyboardSpace !== null;
+  const asking = !answered && !outOfTime;
 
   /** Shows the press for at least a beat, then the server's reply. Extra presses during the wait are ignored. */
   async function send(next: Pending, delay: number, request: () => Promise<AnswerReply>) {
@@ -85,6 +91,11 @@ export default function PlayScreen({ run, onAnswer, onTimeUp, onNext, onPause, o
           setGuess("");
           setSuggestion(null);
           setCheckSpelling(null);
+        }
+        if (reply.run.roundNumber !== roundNumber) {
+          setGuess("");
+          setDeadline(Date.now() + seconds * 1000);
+          setSecondsLeft(seconds);
         }
       }
     } catch {
@@ -148,13 +159,19 @@ export default function PlayScreen({ run, onAnswer, onTimeUp, onNext, onPause, o
     if (outOfTime && !pending && !failed) sendTimeUp();
   });
 
+  /** A tap outside the text box would close the phone's keyboard. The tap itself still works. */
+  function keepKeyboard(event: MouseEvent) {
+    if (holdKeyboard && !(event.target instanceof HTMLInputElement)) event.preventDefault();
+  }
+
   // The button just pressed disappears on each step, so move focus on for keyboard players.
   useEffect(() => {
+    if (holdKeyboard) return inputRef.current?.focus();
     (paused ? resumeRef : run.result ? nextRef : mode === "type" ? inputRef : headingRef).current?.focus();
   }, [roundNumber, run.result, mode, paused]);
 
   useEffect(() => {
-    if (suggestion) suggestionRef.current?.focus();
+    if (suggestion && !holdKeyboard) suggestionRef.current?.focus();
   }, [suggestion]);
 
   useEffect(() => {
@@ -171,6 +188,7 @@ export default function PlayScreen({ run, onAnswer, onTimeUp, onNext, onPause, o
       data-keyboard={keyboardSpace !== null}
       style={keyboardSpace ?? undefined}
       onKeyDown={ignoreHeldKey}
+      onMouseDown={keepKeyboard}
     >
       <div className="column play" data-pending={pending?.kind} data-result={run.result} data-paused={paused}>
         <div className="status-bar">
@@ -199,7 +217,7 @@ export default function PlayScreen({ run, onAnswer, onTimeUp, onNext, onPause, o
           </div>
         </div>
 
-        <BurningMatch seconds={seconds} secondsLeft={secondsLeft} deadline={deadline} paused={paused} out={answered || outOfTime} />
+        <BurningMatch key={roundNumber} seconds={seconds} secondsLeft={secondsLeft} deadline={deadline} paused={paused} out={answered || outOfTime} />
 
         <div className="tablecloth">
           {/* Hidden while paused, so a pause can't be used to study the picture. */}
@@ -215,7 +233,7 @@ export default function PlayScreen({ run, onAnswer, onTimeUp, onNext, onPause, o
             </>
           ) : (
             <>
-              {!answered && !outOfTime && mode === "choice" && (
+              {asking && mode === "choice" && (
                 <div className="choices" key={roundNumber}>
                   {run.choices.map((name) => (
                     <button
@@ -230,11 +248,14 @@ export default function PlayScreen({ run, onAnswer, onTimeUp, onNext, onPause, o
                 </div>
               )}
 
-              {!answered && !outOfTime && mode === "type" && (
+              {mode === "type" && (asking || holdKeyboard) && (
                 <form
                   className="guess-form"
+                  data-away={!asking}
                   onSubmit={(event) => {
                     event.preventDefault();
+                    if (answered) return void goToNext();
+                    if (outOfTime) return;
                     if (isBlankGuess(guess)) return;
                     // Sending the same guess again after the spelling note means they're sure of it.
                     submitAnswer(guess, checkSpelling !== null);
@@ -242,12 +263,13 @@ export default function PlayScreen({ run, onAnswer, onTimeUp, onNext, onPause, o
                 >
                   <input
                     ref={inputRef}
-                    aria-label="Your guess"
+                    aria-label={answered ? "Press Enter to go on" : "Your guess"}
                     placeholder="Restaurant name"
                     maxLength={60}
                     value={guess}
-                    readOnly={pending !== null}
                     onChange={(event) => {
+                      // Not readOnly, which can close a phone's keyboard.
+                      if (pending || !asking) return;
                       setGuess(event.target.value);
                       setSuggestion(null);
                       setCheckSpelling(null);
@@ -257,18 +279,18 @@ export default function PlayScreen({ run, onAnswer, onTimeUp, onNext, onPause, o
                     spellCheck={false}
                     enterKeyHint="go"
                   />
-                  <button type="submit">Guess</button>
+                  <button type="submit" tabIndex={asking ? undefined : -1}>Guess</button>
                 </form>
               )}
 
-              {!answered && !outOfTime && checkSpelling && (
+              {asking && checkSpelling && (
                 <p className="spelling-note" role="alert">
                   <strong>Check your spelling{checkSpelling.extraSeconds > 0 && ` · +${checkSpelling.extraSeconds} seconds`}</strong>
                   Fix it, or press Guess again to keep it.
                 </p>
               )}
 
-              {!answered && !outOfTime && suggestion && (
+              {asking && suggestion && (
                 <div className="suggestion" role="group" aria-labelledby="suggestion-question">
                   <p id="suggestion-question">Did you mean <strong>{suggestion}</strong>?</p>
                   <button ref={suggestionRef} className="main-button" onClick={() => submitAnswer(suggestion)}>

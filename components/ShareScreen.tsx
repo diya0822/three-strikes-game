@@ -12,9 +12,13 @@ type Props = {
   onBack: () => void;
 };
 
+/** iPads call themselves Macs, but Macs don't have touch screens. */
+const isIPhoneOrIPad = () =>
+  /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+
 /** One story-sized picture of the results, ready to post. */
 export default function ShareScreen({ run, beaten, onBack }: Props) {
-  const [card, setCard] = useState<{ file: File; url: string; canShare: boolean } | null>(null);
+  const [card, setCard] = useState<{ file: File; url: string; canShare: boolean; apple: boolean } | null>(null);
   const [problem, setProblem] = useState("");
 
   // Phones only open the share menu straight from a tap, so the picture has to be ready before then.
@@ -25,7 +29,7 @@ export default function ShareScreen({ run, beaten, onBack }: Props) {
       (file) => {
         if (gone) return;
         url = URL.createObjectURL(file);
-        setCard({ file, url, canShare: navigator.canShare?.({ files: [file] }) ?? false });
+        setCard({ file, url, canShare: navigator.canShare?.({ files: [file] }) ?? false, apple: isIPhoneOrIPad() });
       },
       () => !gone && setProblem("The picture didn’t load. Go back and try again."),
     );
@@ -42,7 +46,7 @@ export default function ShareScreen({ run, beaten, onBack }: Props) {
       await navigator.share({ files: [card.file] });
     } catch (error) {
       // Closing the share menu isn't a problem.
-      if ((error as Error).name !== "AbortError") setProblem("Sharing didn’t open. Save the picture instead.");
+      if ((error as Error).name !== "AbortError") setProblem(`The menu didn’t open. ${card.apple ? "Press and hold the picture to save it" : "Save the picture instead"}.`);
     }
   }
 
@@ -68,7 +72,14 @@ export default function ShareScreen({ run, beaten, onBack }: Props) {
         <p className="form-error" role="alert">{problem}</p>
         <div className="bottom-actions">
           {card?.canShare && <button className="main-button" onClick={share}>Share to story</button>}
-          {card && (
+          {/* iPhones put downloads in Files. Only their share menu, or holding the picture, can save to Photos. */}
+          {card?.apple && card.canShare && <button className="ghost-button" onClick={share}>Save picture</button>}
+          {card?.apple && (
+            <p className="note save-note">
+              {card.canShare ? "To save it to your photos, choose “Save Image”." : "Press and hold the picture to save it to your photos."}
+            </p>
+          )}
+          {card && !card.apple && (
             <a className={card.canShare ? "ghost-button" : "main-button"} href={card.url} download={card.file.name}>
               Save picture
             </a>

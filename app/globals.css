@@ -498,6 +498,12 @@ a:is(.main-button, .ghost-button) { display: grid; place-items: center; text-dec
   background: var(--teal);
   box-shadow: 0 14px 30px rgba(0, 0, 0, .35);
 }
+.share-screen:has(.save-note) .share-card { height: max(200px, min(100dvh - 378px, 640px)); }
+/* No buttons, only the note: the picture takes their space. */
+.share-screen:has(.save-note):not(:has(.main-button)) .share-card { height: max(200px, min(100dvh - 262px, 640px)); }
+.share-screen .share-card { margin-block: auto; }
+.share-screen .bottom-actions { margin-top: 0; }
+.save-note { text-align: center; }
 .share-card img { display: block; width: 100%; height: 100%; }
 /* Equal sides keep the heading in the middle, beside the X. */
 .share-top { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; }
@@ -581,7 +587,37 @@ a:is(.main-button, .ghost-button) { display: grid; place-items: center; text-dec
 [data-keyboard="true"] .status-bar .lives { min-height: 38px; }
 [data-keyboard="true"] .pause-button { height: 38px; }
 [data-keyboard="true"] .burning-match { height: 38px; margin-top: -8px; }
-[data-keyboard="true"] .play .tablecloth { flex: 1 1 0; height: auto; min-height: 110px; }
+[data-keyboard="true"] .play .tablecloth { flex: 1 1 0; height: auto; min-height: 80px; }
+/* The guess and its result share one space of a fixed height, so the picture never changes size between them. */
+[data-keyboard="true"] .play[data-paused="false"] .answers { position: relative; flex: none; height: 92px; justify-content: center; gap: 8px; }
+[data-keyboard="true"] .guess-form[data-away="true"] { position: absolute; inset: auto 0 0; opacity: 0; pointer-events: none; }
+[data-keyboard="true"] .play[data-result] .answers { flex-direction: row; }
+[data-keyboard="true"] .answers > [role="status"] { flex: 1; min-width: 0; }
+[data-keyboard="true"] .answers > [role="status"]:empty { display: none; }
+[data-keyboard="true"] .banner { height: 100%; justify-content: center; padding: 6px 10px; line-height: 1.2; }
+[data-keyboard="true"] .banner strong { font-size: 21px; }
+[data-keyboard="true"] .banner span { font-size: 15px; }
+[data-keyboard="true"] .banner small { margin-top: 2px; font-size: 12px; }
+[data-keyboard="true"] .play[data-result] .answers > .main-button { width: 104px; font-size: 16px; }
+/* Small phones: more room for the picture. */
+@media (max-height: 600px) {
+  [data-keyboard="true"] .play[data-paused="false"] .answers { height: 74px; }
+  [data-keyboard="true"] .banner { padding-block: 2px; }
+  [data-keyboard="true"] .banner strong { font-size: 19px; }
+}
+/* Notes lie over the bottom of the picture instead of squeezing it. */
+[data-keyboard="true"] .play[data-paused="false"] :is(.spelling-note, .suggestion, .form-error) {
+  position: absolute;
+  inset: auto 0 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #d9eeea;
+  color: var(--ink);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .3);
+}
+[data-keyboard="true"] .suggestion { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+[data-keyboard="true"] .suggestion p { grid-column: 1 / -1; font-size: 16px; }
+[data-keyboard="true"] .suggestion button { min-height: 48px; padding: 4px 8px; font-size: 15px; }
 
 /* Motion: buttons dip when pressed, the picked answer holds, and rounds fade across. */
 button { transition: transform var(--press-time) ease-out, opacity var(--fade-out-time) ease-out; }
