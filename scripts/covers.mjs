@@ -106,7 +106,7 @@ const COVERS = [
   },
   {
     id: "mb-25", photo: "Felice.png", trim: [10, 13, 473, 310],
-    easy: true, hide: [[115, 123, 368, 190]],
+    easy: true, hide: [[167, 123, 368, 190]], // the F is left showing as a hint
     medium: [258, 90, 410, 220], hard: [310, 13, 473, 118],
   },
   {
@@ -245,7 +245,8 @@ const COVERS = [
   },
   {
     id: "mb-52", photo: "The Mermaid Inn & Oyster Bar.png", trim: [20, 8, 512, 622],
-    easy: true, hide: [[255, 25, 480, 400], [40, 485, 505, 570]],
+    // The first M, and "Bar", are left showing as a hint.
+    easy: true, hide: [[366, 50, 452, 120], [262, 134, 455, 208], [285, 212, 478, 300], [342, 300, 378, 326], [40, 485, 505, 570]],
     medium: [35, 220, 290, 480], hard: [38, 222, 210, 345],
   },
   {

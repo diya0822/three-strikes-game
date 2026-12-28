@@ -73,8 +73,8 @@ export function levelForRound(round: number): Level {
   return level;
 }
 
-/** The game's web address, shown on the picture people share and sent as the link in messages. Fill it in once the game is online, such as "threestrikes.nyc". */
-export const SHARE_ADDRESS = "play-three-strikes.vercel.app";
+/** The game's web address, shown on the picture people share and sent as the link in messages. It has to be an address that opens the game. */
+export const SHARE_ADDRESS = "playthreestrikes.com";
 
 /** Guest book and leaderboard. */
 export const NAME_MAX = 20;
