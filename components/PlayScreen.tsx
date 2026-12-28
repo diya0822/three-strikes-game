@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { isBlankGuess } from "@/game/answers";
-import { ANSWER_DELAY_MS, GUESS_SECONDS, HURRY_SHARE, LEVEL_UP_MS, NEXT_DELAY_MS, POINTS } from "@/game/config";
+import { ANSWER_DELAY_MS, GUESS_SECONDS, HURRY_SECONDS, LEVEL_UP_MS, NEXT_DELAY_MS, POINTS } from "@/game/config";
 import type { AnswerReply, RunView } from "@/game/view";
 import BurningMatch from "./BurningMatch";
 import LevelUpScreen from "./LevelUpScreen";
 import MatchbookCover from "./MatchbookCover";
 import { prefersReducedMotion, wait } from "./motion";
 import { useKeyboardSpace } from "./useKeyboardSpace";
+import WinFire from "./WinFire";
 
 type Props = {
   run: RunView;
@@ -181,7 +182,8 @@ export default function PlayScreen({ run, onAnswer, onTimeUp, onNext, onPause, o
             role="timer"
             aria-label={`${secondsLeft} seconds left`}
             className="seconds"
-            data-hurry={!answered && secondsLeft <= seconds * HURRY_SHARE}
+            data-hurry={!answered && secondsLeft <= HURRY_SECONDS[run.mode]}
+            data-pulse={!answered && !paused && !outOfTime && secondsLeft <= HURRY_SECONDS[run.mode]}
           >
             {secondsLeft}
           </span>
@@ -284,7 +286,7 @@ export default function PlayScreen({ run, onAnswer, onTimeUp, onNext, onPause, o
 
               <div role="status">
                 {run.result && run.answer && (
-                  <div className={`banner ${run.result}`}>
+                  <div className={`banner ${run.result}`} data-fast={(run.won?.bonus ?? 0) > 0}>
                     <strong>{HEADLINES[run.result]}{run.won && ` +${run.won.base + run.won.bonus}`}</strong>
                     <span>{run.answer.name} · {run.answer.neighborhood}</span>
                     {run.won && (
@@ -294,6 +296,7 @@ export default function PlayScreen({ run, onAnswer, onTimeUp, onNext, onPause, o
                           : `Answer in under ${POINTS[mode].within} seconds for +${POINTS[mode].bonus}`}
                       </small>
                     )}
+                    {run.won && <WinFire fast={run.won.bonus > 0} />}
                   </div>
                 )}
               </div>

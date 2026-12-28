@@ -22,8 +22,8 @@ export default function Game() {
   const [signing, setSigning] = useState(false);
   const [boards, setBoards] = useState<Boards | null>(null);
 
-  /** Set while the share screen is open. `beaten` is null until the score is on the leaderboard. */
-  const [sharing, setSharing] = useState<{ beaten: number | null } | null>(null);
+  /** Set while the share screen is open. `beaten` is the percent of players beaten. */
+  const [sharing, setSharing] = useState<{ beaten: number } | null>(null);
 
   function startOver() {
     setRun(null);

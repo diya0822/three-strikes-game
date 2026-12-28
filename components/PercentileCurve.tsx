@@ -41,7 +41,7 @@ export default function PercentileCurve({ counts, playerScore }: Props) {
   return (
     <section className="curve-card">
       <h2>You’re the first one here</h2>
-      <p>Your place on the curve shows up once someone else posts a score.</p>
+      <p>Your place on the curve shows up once someone else finishes a game.</p>
     </section>
   );
 }

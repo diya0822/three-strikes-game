@@ -112,8 +112,8 @@ async function loadImage(src: string): Promise<HTMLImageElement> {
   return image;
 }
 
-/** Draws the results as one picture to post. `beaten` is the percent of players beaten, once the score is on the leaderboard. */
-export async function drawShareCard(run: RunView, beaten: number | null): Promise<File> {
+/** Draws the results as one picture to post. `beaten` is the percent of players beaten, left out if it's 0. */
+export async function drawShareCard(run: RunView, beaten: number): Promise<File> {
   const canvas = document.createElement("canvas");
   canvas.width = CARD.width;
   canvas.height = CARD.height;

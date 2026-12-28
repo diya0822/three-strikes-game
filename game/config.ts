@@ -6,9 +6,9 @@ export const LIVES = 3;
 export const CHOICES_PER_ROUND = 4;
 
 /** How long the player has for each guess in each answer mode. Running out counts as a miss. */
-export const GUESS_SECONDS: Record<AnswerMode, number> = { type: 30, choice: 15 };
-/** The countdown turns red for this last share of the time: 10 seconds of 30, or 5 of 15. */
-export const HURRY_SHARE = 1 / 3;
+export const GUESS_SECONDS: Record<AnswerMode, number> = { type: 25, choice: 15 };
+/** The countdown turns red and pulses once it shows this many seconds. */
+export const HURRY_SECONDS: Record<AnswerMode, number> = { type: 10, choice: 8 };
 /** The server's own clock allows this much extra, for the lit match and slow connections. */
 export const LATE_ALLOWANCE_MS = 5000;
 
@@ -90,5 +90,5 @@ export const STRIKE_SHARE_OF_WIDTH = 0.4;
 /** How long the lit match shows before play starts, and how long "Burned out" stays up. */
 export const LIT_MS = 1100;
 export const BURNED_OUT_MS = 5000;
-/** How long "You made it to medium" stays up, unless the player taps to move on. */
-export const LEVEL_UP_MS = 2500;
+/** How long "You made it to level 2" stays up, unless the player taps to move on. */
+export const LEVEL_UP_MS = 2800;

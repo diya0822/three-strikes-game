@@ -7,8 +7,8 @@ import { CARD, drawShareCard } from "./shareCard";
 
 type Props = {
   run: RunView;
-  /** Percent of players beaten, or null before the score is on the leaderboard. */
-  beaten: number | null;
+  /** Percent of players beaten. The picture leaves it out if it's 0. */
+  beaten: number;
   onBack: () => void;
 };
 

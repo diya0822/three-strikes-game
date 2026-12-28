@@ -83,7 +83,7 @@ export default function GuestBookScreen({ run, onBoards }: Props) {
             }}
           />
         </label>
-        <p className="note">Your name and handle will be visible to everyone.</p>
+        <p className="note">Names are public. Skip and your score still counts, just without a name.</p>
         <p className="form-error" role="alert">{error}</p>
         <div className="bottom-actions">
           <button className="main-button" type="submit" aria-disabled={posting}>

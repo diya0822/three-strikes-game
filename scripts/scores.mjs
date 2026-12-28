@@ -15,19 +15,28 @@ const SAMPLES = {
 const POINTS = { type: { base: 70, bonus: 30 }, choice: { base: 85, bonus: 15 } };
 /** Marks a made-up score, so removing them never touches a real one. */
 const SAMPLE_ID = "sample-";
-const removeSamples = { sql: "DELETE FROM scores WHERE substr(run_id, 1, ?) = ?", args: [SAMPLE_ID.length, SAMPLE_ID] };
+const removeSamples = ["finished", "scores"].map((table) => ({
+  sql: `DELETE FROM ${table} WHERE substr(run_id, 1, ?) = ?`,
+  args: [SAMPLE_ID.length, SAMPLE_ID],
+}));
 
 function sampleScores() {
   const rows = [];
+  let number = 0;
   for (const [mode, counts] of Object.entries(SAMPLES)) {
     counts.forEach((count, matchbooks) => {
       for (let n = 0; n < count; n++) {
         const { base, bonus } = POINTS[mode];
         const quick = (n * 7 + matchbooks * 3) % (matchbooks + 1);
-        const number = rows.length + 1;
+        const score = matchbooks * base + quick * bonus;
+        number++;
+        rows.push({
+          sql: "INSERT INTO finished VALUES (?, ?, ?, ?)",
+          args: [`${SAMPLE_ID}${number}`, mode, score, Date.now()],
+        });
         rows.push({
           sql: "INSERT INTO scores (run_id, name, handle, score, mode, posted_at) VALUES (?, ?, '', ?, ?, ?)",
-          args: [`${SAMPLE_ID}${number}`, `Sample ${number}`, matchbooks * base + quick * bonus, mode, Date.now()],
+          args: [`${SAMPLE_ID}${number}`, `Sample ${number}`, score, mode, Date.now()],
         });
       }
     });
@@ -46,22 +55,30 @@ async function main() {
     const { rows } = await db.execute(
       "SELECT id, name, handle, score, mode, posted_at FROM scores ORDER BY score DESC, id",
     );
-    if (rows.length === 0) console.log("No scores yet.");
+    const [count] = (await db.execute("SELECT COUNT(*) AS n FROM finished")).rows;
+    console.log(`${count.n} finished games count toward the percentile. ${rows.length} are on the leaderboard with a name.`);
     for (const row of rows) {
       const when = new Date(row.posted_at).toLocaleString();
       console.log(`#${row.id}  score ${row.score}  ${row.name}  ${row.handle || "(no handle)"}  ${row.mode}  ${when}`);
     }
   } else if (command === "delete" && /^\d+$/.test(id ?? "")) {
-    const { rowsAffected } = await db.execute({ sql: "DELETE FROM scores WHERE id = ?", args: [Number(id)] });
+    // It stops counting toward the percentile too.
+    const [, { rowsAffected }] = await db.batch(
+      [
+        { sql: "DELETE FROM finished WHERE run_id = (SELECT run_id FROM scores WHERE id = ?)", args: [Number(id)] },
+        { sql: "DELETE FROM scores WHERE id = ?", args: [Number(id)] },
+      ],
+      "write",
+    );
     console.log(rowsAffected ? `Deleted score #${id}.` : `There is no score #${id}.`);
   } else if (command === "samples" && id === "remove") {
-    const { rowsAffected } = await db.execute(removeSamples);
+    const [, { rowsAffected }] = await db.batch(removeSamples, "write");
     console.log(`Removed ${rowsAffected} sample scores.`);
   } else if (command === "samples" && id === "add" && !online) {
     // A batch is all or nothing, so a problem partway through leaves the scores as they were.
     const samples = sampleScores();
-    await db.batch([removeSamples, ...samples], "write");
-    console.log(`Added ${samples.length} sample scores. To take them out: npm run scores samples remove`);
+    await db.batch([...removeSamples, ...samples], "write");
+    console.log(`Added ${samples.length / 2} sample scores. To take them out: npm run scores samples remove`);
   } else {
     console.log("Use: npm run scores   or   npm run scores delete <number>   or   npm run scores samples add|remove");
     if (online) console.log("Made-up scores can't be added online.");

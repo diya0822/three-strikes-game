@@ -92,16 +92,16 @@ describe("spelling prompt", () => {
 
   it("adds five seconds only when the clock is at 3 or less, and only once", () => {
     const start = startRun(SAMPLES, Math.random, 0);
-    expect(allowSpellingFix(start, { now: 26_000 })).toBe(start);
-    const fixed = allowSpellingFix(start, { now: 27_500 });
+    expect(allowSpellingFix(start, { now: 21_000 })).toBe(start);
+    const fixed = allowSpellingFix(start, { now: 22_500 });
     expect(fixed.extraSeconds).toBe(EXTRA_SECONDS);
-    expect(allowSpellingFix(fixed, { now: 33_000 })).toBe(fixed);
+    expect(allowSpellingFix(fixed, { now: 28_000 })).toBe(fixed);
     // The player gets the whole five seconds, on the server's clock too.
-    const limit = 35_000 + LATE_ALLOWANCE_MS;
+    const limit = 30_000 + LATE_ALLOWANCE_MS;
     expect(canAnswer(fixed, { now: limit })).toBe(true);
     expect(canAnswer(fixed, { now: limit + 1 })).toBe(false);
-    expect(right(fixed, { now: 31_000 })).toMatchObject({ score: 70, won: { base: 70, bonus: 0 } });
-    expect(nextRound(right(fixed, { now: 31_000 })).extraSeconds).toBe(0);
+    expect(right(fixed, { now: 26_000 })).toMatchObject({ score: 70, won: { base: 70, bonus: 0 } });
+    expect(nextRound(right(fixed, { now: 26_000 })).extraSeconds).toBe(0);
   });
 });
 
@@ -111,7 +111,7 @@ describe("pausing", () => {
   it("stops the clock for as long as the pause lasts", () => {
     const paused = pauseRun(start, { now: 10_000 });
     const back = resumeRun(paused, 500_000);
-    expect(secondsLeft(back, { now: 505_000 })).toBe(15);
+    expect(secondsLeft(back, { now: 505_000 })).toBe(10);
     expect(right(back, { now: 504_000 }).won?.bonus).toBe(30);
     expect(runOutOfTime(back)).toMatchObject({ result: "late" });
     expect(resumeRun(back)).toBe(back);
@@ -125,7 +125,7 @@ describe("pausing", () => {
   });
 
   it("can't bring back time that already ran out", () => {
-    expect(pauseRun(start, { now: 30_000 + LATE_ALLOWANCE_MS + 1 })).toBe(start);
+    expect(pauseRun(start, { now: 25_000 + LATE_ALLOWANCE_MS + 1 })).toBe(start);
     const answered = right(start, { now: 0 });
     expect(pauseRun(answered, { now: 0 })).toBe(answered);
   });
@@ -136,7 +136,7 @@ describe("points", () => {
 
   it("gives 70 in free type, plus 30 under 15 seconds", () => {
     const score = (now: number) => right(start, { now }).score;
-    expect([0, 14_900, 15_000, 29_000].map(score)).toEqual([100, 100, 70, 70]);
+    expect([0, 14_900, 15_000, 24_000].map(score)).toEqual([100, 100, 70, 70]);
   });
 
   it("gives 85 in multiple choice, plus 15 under 8 seconds", () => {
@@ -154,10 +154,10 @@ describe("points", () => {
 
   it("uses the clock the player saw, but not a made-up one", () => {
     const shown = (seconds: number) => secondsLeft(start, { now: 20_000, shown: seconds });
-    expect([11, 999, -5, NaN, 11.5].map(shown)).toEqual([11, 15, 10, 10, 10]);
+    expect([9, 999, -5, NaN, 9.5].map(shown)).toEqual([9, 10, 5, 5, 5]);
     // The server says 15.5 seconds went by, but the player saw 14.
-    expect(right(start, { now: 15_500, shown: 16 }).won?.bonus).toBe(30);
-    expect(right(start, { now: 25_000, shown: 30 }).won?.bonus).toBe(0);
+    expect(right(start, { now: 15_500, shown: 11 }).won?.bonus).toBe(30);
+    expect(right(start, { now: 20_000, shown: 25 }).won?.bonus).toBe(0);
   });
 });
 

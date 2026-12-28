@@ -1,4 +1,4 @@
-/** How many players posted each score, lowest first. Scores nobody has are left out. */
+/** How many finished games ended on each score, lowest first. Each one counts as a player. Scores nobody has are left out. */
 export type ScoreCounts = { score: number; players: number }[];
 
 /**

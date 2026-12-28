@@ -38,9 +38,11 @@ The points, the timers, and how close a misspelling has to be are all in `game/c
 
 Scores are saved in `data/leaderboard.db` on this computer. The server checks answers and counts the score.
 Free type and Multiple choice each have their own leaderboard.
+Every finished game counts toward the percentile, including repeat games. Posting a name only decides who can be on the top 10.
+Games left partway don't count.
 
     npm run scores              # list every score with its number
-    npm run scores delete 12    # delete score number 12
+    npm run scores delete 12    # delete score number 12, from the percentile too
     npm run scores samples add     # fill both leaderboards with made-up scores
     npm run scores samples remove  # take the made-up scores out again
 

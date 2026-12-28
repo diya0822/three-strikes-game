@@ -5,7 +5,7 @@ import { answerRound, nextRound, startRun, type Run } from "@/game/run";
 import { viewRun, type AnswerMode } from "@/game/view";
 import { checkSignature } from "./names";
 import { PHONE_MEMORY_DAYS } from "./phone";
-import { createRun, loadRun, markSeen, postScore, readSeen, updateRun } from "./store";
+import { createRun, loadRun, markSeen, postScore, readBoards, readSeen, updateRun } from "./store";
 
 beforeEach(() => {
   process.env.LEADERBOARD_DB = ":memory:";
@@ -58,6 +58,24 @@ describe("leaderboard", () => {
     const both = await boards(post(3, "Chooser", undefined, undefined, "choice"));
     expect(both.type.counts).toEqual([{ score: 140, players: 1 }, { score: 350, players: LEADERBOARD_SIZE + 2 }]);
     expect(both.choice.counts).toEqual([{ score: 210, players: 1 }]);
+  });
+
+  it("counts every finished game for the curve, posted or not, but not one left partway", async () => {
+    const play = async (id: string, guess?: string) => {
+      const run = startRun(SAMPLES);
+      await createRun(id, { mode: "type", run });
+      for (let n = 0; n < 3; n++) {
+        await updateRun(id, (saved) => answerRound(saved.run, guess ?? saved.run.rounds[saved.run.index].book.name));
+        await updateRun(id, (saved) => nextRound(saved.run));
+      }
+    };
+    await play("skipped", "Nowhere Diner");
+    await play("played-again", "Nowhere Diner");
+    await play("left-partway");
+    expect((await readBoards()).type).toEqual({ rows: [], counts: [{ score: 0, players: 2 }] });
+    // Posting one of them later doesn't count it twice.
+    const both = await postScore("skipped", { name: "Late", handle: "" }, "x");
+    expect(both).toMatchObject({ boards: { type: { rows: [{ name: "Late" }], counts: [{ score: 0, players: 2 }] } } });
   });
 
   it("adds the player's row when they rank below the top", async () => {

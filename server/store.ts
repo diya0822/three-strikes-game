@@ -37,6 +37,9 @@ async function open(): Promise<Client> {
       id INTEGER PRIMARY KEY AUTOINCREMENT, run_id TEXT NOT NULL UNIQUE, name TEXT NOT NULL,
       handle TEXT NOT NULL, score INTEGER NOT NULL, mode TEXT NOT NULL, posted_at INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS finished (
+      run_id TEXT PRIMARY KEY, mode TEXT NOT NULL, score INTEGER NOT NULL, finished_at INTEGER NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS recent_posts (address TEXT NOT NULL, posted_at INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS seen (
       phone TEXT NOT NULL, matchbook TEXT NOT NULL, seen_at INTEGER NOT NULL, PRIMARY KEY (phone, matchbook)
@@ -44,6 +47,10 @@ async function open(): Promise<Client> {
     CREATE INDEX IF NOT EXISTS runs_by_time ON runs (started_at);
     CREATE INDEX IF NOT EXISTS seen_by_time ON seen (seen_at);
     CREATE INDEX IF NOT EXISTS scores_by_rank ON scores (mode, score DESC, id);
+    CREATE INDEX IF NOT EXISTS finished_by_score ON finished (mode, score);
+    -- Only once: scores posted before every finished game was counted.
+    INSERT OR IGNORE INTO finished SELECT run_id, mode, score, posted_at FROM scores
+      WHERE NOT EXISTS (SELECT 1 FROM finished);
   `);
   return db;
 }
@@ -81,6 +88,7 @@ export async function loadRun(id: string): Promise<SavedRun | null> {
 /**
  * Changes a run and returns it, or null if there is no such run. It only saves over the version it read. If another
  * request got there first, it starts again from the new version, so sending several answers at once can't cheat.
+ * A run that has just ended is counted for the percentile in the same step, posted or not.
  */
 export async function updateRun(id: string, change: (saved: SavedRun) => Run): Promise<SavedRun | null> {
   for (let attempt = 0; attempt < 5; attempt++) {
@@ -89,10 +97,14 @@ export async function updateRun(id: string, change: (saved: SavedRun) => Run): P
     const saved: SavedRun = { mode: row.mode as AnswerMode, run: JSON.parse(row.state as string) };
     const run = change(saved);
     if (run === saved.run) return saved;
-    const { rowsAffected } = await query(
-      "UPDATE runs SET state = ? WHERE id = ? AND state = ?",
-      JSON.stringify(run), id, row.state as string,
-    );
+    const state = JSON.stringify(run);
+    const save: InStatement = { sql: "UPDATE runs SET state = ? WHERE id = ? AND state = ?", args: [state, id, row.state as string] };
+    const count: InStatement = {
+      sql: `INSERT INTO finished SELECT id, mode, ?, ? FROM runs WHERE id = ? AND state = ?
+            ON CONFLICT (run_id) DO NOTHING`,
+      args: [run.score, Date.now(), id, state],
+    };
+    const [{ rowsAffected }] = await (await database()).batch(run.status === "over" ? [save, count] : [save], "write");
     if (rowsAffected > 0) return { mode: saved.mode, run };
   }
   throw new Error("This run is changing too quickly.");
@@ -130,8 +142,9 @@ const topRows = (mode: AnswerMode, playerId: number): InStatement => ({
   args: [mode, LEADERBOARD_SIZE, playerId],
 });
 
+/** Every finished game counts here, with or without a name on the leaderboard, and so does every repeat game. */
 const scoreCounts = (mode: AnswerMode): InStatement => ({
-  sql: "SELECT score, COUNT(*) AS players FROM scores WHERE mode = ? GROUP BY score ORDER BY score",
+  sql: "SELECT score, COUNT(*) AS players FROM finished WHERE mode = ? GROUP BY score ORDER BY score",
   args: [mode],
 });
 
@@ -196,6 +209,10 @@ export async function postScore(
         sql: `INSERT INTO scores (run_id, name, handle, score, mode, posted_at) VALUES (?, ?, ?, ?, ?, ?)
               ON CONFLICT (run_id) DO NOTHING`,
         args: [runId, signature.name, signature.handle, saved.run.score, saved.mode, now],
+      },
+      {
+        sql: "INSERT INTO finished VALUES (?, ?, ?, ?) ON CONFLICT (run_id) DO NOTHING",
+        args: [runId, saved.mode, saved.run.score, now],
       },
       { sql: "INSERT INTO recent_posts VALUES (?, ?)", args: [address, now] },
     ],

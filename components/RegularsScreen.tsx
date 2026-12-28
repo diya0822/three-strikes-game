@@ -14,15 +14,16 @@ type Props = {
   boards: Boards;
   /** The game just played. The leaderboard for its mode shows first. */
   run: RunView;
-  /** Gets the percent of players beaten, for the picture, or null if they skipped posting. */
-  onShare: (beaten: number | null) => void;
+  /** Gets the percent of players beaten, for the picture. */
+  onShare: (beaten: number) => void;
   onAgain: () => void;
 };
 
 export default function RegularsScreen({ boards, run, onShare, onAgain }: Props) {
   const [mode, setMode] = useState<AnswerMode>(run.mode);
   const { rows, counts } = boards[mode];
-  const playerScore = rows.find((row) => row.isPlayer)?.score;
+  // Their game counts for the percentile even if they skipped posting it.
+  const playerScore = mode === run.mode ? run.score : undefined;
 
   return (
     <main className="screen regulars-screen">
@@ -31,21 +32,23 @@ export default function RegularsScreen({ boards, run, onShare, onAgain }: Props)
         <p className="note" id="board-label">Top matchbook grabbers</p>
         <ModeToggle mode={mode} onChange={setMode} labelledBy="board-label" />
         <button className="main-button play-again" onClick={onAgain}>Play again</button>
-        {rows.length === 0 && <p className="empty-board">No scores here yet. Play this mode to be the first.</p>}
-        {rows.length > 0 && (
+        {counts.length > 0 && (
           <PercentileCurve key={mode} counts={counts} playerScore={playerScore} />
         )}
-        {mode === run.mode && (
+        {playerScore !== undefined && (
           <ShareGamePair run={run}>
             <button
               className="main-button"
-              onClick={() =>
-                onShare(playerScore === undefined ? null : wholePercent(percentBeaten(counts, playerScore, playerScore)))
-              }
+              onClick={() => onShare(wholePercent(percentBeaten(counts, playerScore, playerScore)))}
             >
               Share results
             </button>
           </ShareGamePair>
+        )}
+        {rows.length === 0 && (
+          <p className="empty-board">
+            {counts.length > 0 ? "No names on this board yet." : "No scores here yet. Play this mode to be the first."}
+          </p>
         )}
         {rows.length > 0 && (
           <table className="board">

@@ -1,4 +1,5 @@
 :root {
+  --soot: #0c0808;
   --darkest-wine: #3c191d;
   --maroon: #722f37;
   --rose: #a84551;
@@ -60,7 +61,7 @@ h1:focus { outline: none; }
 /* Keeps the timer round beside a four-digit score on the narrowest phones. */
 .status-bar .seconds { flex: none; }
 @media (max-width: 359px) { .status-bar { font-size: 13.5px; gap: 4px; } }
-/* Always a circle, so it reads as a timer. It turns red for the last few seconds. */
+/* Always a circle, so it reads as a timer. It turns red and pulses, once a second, when time is short. */
 .seconds {
   width: 42px;
   height: 42px;
@@ -75,6 +76,12 @@ h1:focus { outline: none; }
   font-variant-numeric: tabular-nums;
 }
 .seconds[data-hurry="true"] { background: var(--rose); color: var(--off-white); }
+.seconds[data-pulse="true"] { animation: pulse 1s ease-out infinite; }
+@keyframes pulse {
+  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 255, 255, .6); }
+  25% { transform: scale(1.16); }
+  70%, 100% { transform: scale(1); box-shadow: 0 0 0 9px rgba(255, 255, 255, 0); }
+}
 
 /* The countdown is a match lying across the top, burning from its head, on the right, to the left. */
 .burning-match { flex: none; height: 46px; margin-top: -4px; }
@@ -321,30 +328,99 @@ h1:focus { outline: none; }
 @keyframes ignite { from { transform: scale(.1); } 70% { transform: scale(1.2); } }
 @keyframes flicker { to { transform: scale(.95, 1.08) skewX(-3deg); } }
 
-.burned-out-screen { background: var(--darkest-wine); }
-.burned-out {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 28px;
-  text-align: center;
-  animation: burn-out ease-in-out both;
+/* The last flame gutters and dies, the room goes black with it, and ash drifts down. */
+.burned-out-screen { overflow: clip; background: var(--soot); animation: lights-out 1700ms ease-in backwards; }
+.burned-out { display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center; animation: burn-out ease-in-out both; }
+.burned-out .screen-heading { position: relative; z-index: 1; color: #d8d0cd; font-size: clamp(48px, 15vw, 58px); animation: cool-down 1700ms 1300ms ease-out backwards; }
+.dying-match { position: relative; animation: shake 480ms ease-in-out; }
+.dying-match svg { position: relative; display: block; overflow: visible; }
+.last-light {
+  position: absolute;
+  left: 50%;
+  top: 34%;
+  width: 560px;
+  height: 560px;
+  margin: -280px;
+  border-radius: 50%;
+  background: radial-gradient(rgba(255, 150, 50, .5), rgba(255, 110, 30, .16) 42%, transparent 68%);
+  opacity: 0;
+  animation: gutter-light 1700ms ease-in-out;
 }
-.burned-out .screen-heading { font-size: clamp(48px, 15vw, 58px); }
-.smoke { animation: smoke 2.4s ease-in-out infinite alternate; transform-origin: 30px 33px; }
-@keyframes burn-out { 0%, 100% { opacity: 0; } 10%, 84% { opacity: 1; } }
-@keyframes smoke { from { transform: scaleX(-.7); opacity: .5; } to { transform: scale(1, 1.06); } }
+.dying-flame { transform: scale(0); transform-box: fill-box; transform-origin: 50% 100%; animation: gutter 1700ms ease-in-out; }
+.creeping-char { stroke-dasharray: 1; animation: creep 1700ms ease-in backwards; }
+.last-ember { opacity: 0; animation: last-ember 3400ms ease-out; }
+.last-smoke { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; animation: last-smoke 2300ms 1550ms ease-out; }
+.ash { position: fixed; inset: 0; pointer-events: none; }
+.ash i { position: absolute; top: -14px; border-radius: 60% 30% 55% 35%; opacity: 0; animation: ash-fall 3s linear; }
+.ash i[data-hot="true"] { box-shadow: 0 0 7px 1px #ff6a1f; }
+@keyframes burn-out { 0%, 90% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes lights-out { from, 25% { background: var(--darkest-wine); } }
+@keyframes cool-down {
+  from { opacity: 0; color: #ff7a2a; text-shadow: 0 0 26px #ff5a1f; translate: 0 8px; }
+  35% { opacity: 1; color: #ff9a4a; text-shadow: 0 0 22px #ff5a1f; translate: 0 0; }
+  to { text-shadow: 0 0 0 transparent; }
+}
+@keyframes gutter {
+  0%, 18% { transform: scale(1); }
+  32% { transform: scale(.72, .6) skewX(7deg); }
+  45% { transform: scale(.85, .92) skewX(-6deg); }
+  60% { transform: scale(.5, .4) skewX(8deg); }
+  72% { transform: scale(.58, .6) skewX(-8deg); }
+  88% { transform: scale(.25, .2); }
+  100% { transform: scale(0); }
+}
+@keyframes gutter-light {
+  0%, 18% { opacity: 1; }
+  32% { opacity: .55; }
+  45% { opacity: .85; }
+  60% { opacity: .35; }
+  72% { opacity: .5; }
+  100% { opacity: 0; }
+}
+@keyframes creep { from { stroke-dashoffset: 1; } }
+@keyframes last-ember { 0%, 40% { opacity: 0; } 50%, 62% { opacity: 1; } }
+@keyframes last-smoke { 0% { transform: scale(.7, .1); } 25% { opacity: .75; } to { transform: scale(1.5, 1.35) translateY(-14px); } }
+@keyframes ash-fall {
+  0% { transform: rotate(var(--turn)); }
+  12%, 82% { opacity: .9; }
+  50% { transform: translate(var(--sway), 52vh) rotate(calc(var(--turn) + 150deg)); }
+  100% { transform: translate(0, 104vh) rotate(calc(var(--turn) + 300deg)); }
+}
 
-/* Between levels. */
-.level-up-screen { background: var(--maroon); align-items: center; cursor: pointer; }
-.level-up { max-width: 340px; margin: auto; display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center; animation: fade-in 260ms ease-out backwards; }
-.new-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: catch-fire 420ms 350ms ease-out backwards; }
-@keyframes catch-fire { 0% { transform: scale(0); } 65% { transform: scale(1.35); } }
+/* Between levels. The last lit match leans over and lights the next, then the level lands and fire rises, higher for hard. */
+.level-up-screen {
+  --fire: 17vh;
+  position: relative;
+  overflow: clip;
+  padding-bottom: calc(var(--fire) + 12px);
+  align-items: center;
+  background: var(--maroon);
+  cursor: pointer;
+}
+.level-up-screen[data-level="hard"] { --fire: 36vh; background: var(--darkest-wine); }
+.level-up { position: relative; max-width: 340px; margin: auto; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.level-matches { overflow: visible; animation: fade-in 200ms ease-out backwards; }
+.lighting { transform-box: view-box; transform-origin: 0 132px; animation: light-next 900ms 150ms ease-in-out; }
+.charring { animation: appear 200ms 650ms backwards; }
+.new-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: catch-fire 420ms 620ms ease-out backwards; }
+.catch-spark { opacity: 0; animation: catch-spark 600ms 660ms ease-out; }
+.level-lead { display: block; font-size: 22px; animation: fade-in 240ms 700ms ease-out backwards; }
+.level-name { display: block; color: #ffd93d; font-size: 68px; line-height: 1; text-transform: uppercase; animation: slam 380ms 860ms cubic-bezier(.3, 0, .4, 1) backwards; }
+.level-up .lead { animation: fade-in 260ms 1200ms ease-out backwards; }
+.level-fire { position: absolute; left: 50%; bottom: 0; height: var(--fire); width: auto; min-width: 100%; translate: -50% 0; animation: fire-rise 650ms 900ms cubic-bezier(.2, .9, .3, 1.15) backwards; }
+.level-up-screen[data-level="hard"] .level-up { animation: thud 320ms 1100ms ease-out; }
+@keyframes appear { from { opacity: 0; } }
+@keyframes light-next { 45%, 62% { transform: rotate(var(--lean)); } }
+@keyframes catch-fire { 0% { transform: scale(0); } 60% { transform: scale(1.45); } }
+@keyframes catch-spark { 10% { opacity: 1; } to { opacity: 0; transform: translate(var(--x), var(--y)); } }
+@keyframes slam { 0% { opacity: 0; transform: scale(2.6); } 65% { opacity: 1; transform: scale(.94); } }
+@keyframes fire-rise { from { transform: translateY(105%); } }
+@keyframes thud { 20%, 60% { translate: -5px 3px; } 40%, 80% { translate: 5px -2px; } }
 
-/* After Burned out, the results fade up slowly out of the dark wine. */
-.results-screen[data-burned-out="true"] { animation: from-wine 1.2s ease-in backwards; }
+/* After Burned out, the results fade up slowly out of the black. */
+.results-screen[data-burned-out="true"] { animation: from-soot 1.2s ease-in backwards; }
 .results-screen[data-burned-out="true"] .long { animation-duration: 1.2s; }
-@keyframes from-wine { from { background: var(--darkest-wine); } to { background: var(--deep-teal); } }
+@keyframes from-soot { from { background: var(--soot); } to { background: var(--deep-teal); } }
 
 /* Results, guest book and Regulars: these grow with their lists instead of stopping at 900px. */
 .long {
@@ -519,13 +595,48 @@ button:active, .choice[data-picked="true"] { transform: scale(.97); }
   animation: fade-in var(--fade-in-time) ease-out backwards;
 }
 
-/* A miss shakes the matchbook and the result. The last miss goes straight to Burned out, so its heading shakes instead. */
+/* A miss shakes the matchbook and the result. The last miss goes straight to Burned out, so its match shakes instead. */
 .play:is([data-result="wrong"], [data-result="late"]) :is(.tablecloth, .banner) { animation: shake 480ms ease-in-out; }
-.burned-out .screen-heading { animation: shake 480ms 300ms ease-in-out; }
 @keyframes shake {
   15%, 45%, 75% { translate: -10px 0; }
   30%, 60% { translate: 10px 0; }
   90% { translate: 5px 0; }
+}
+
+/* A right answer with the speed bonus goes up in flames that burn down to show the result. Any other gets a small flicker. */
+.banner.right { position: relative; }
+.banner.right[data-fast="true"] { animation: win-glow 1s ease-out; }
+.banner.right[data-fast="true"] > :not(.win-fire) { animation: win-reveal 1s ease-in backwards; }
+.win-fire { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.win-flame { transform: scale(0); transform-box: fill-box; transform-origin: 50% 100%; animation: win-flame 900ms ease-in-out; }
+.win-flicker { transform: scale(0); transform-box: fill-box; transform-origin: 50% 100%; animation: win-flicker 800ms 120ms ease-in-out; }
+.win-spark { opacity: 0; animation: win-spark 800ms ease-out; }
+@keyframes win-glow {
+  from { background: #4a1f16; }
+  20%, 38% { background: #f58a1f; }
+  54% { background: #4a1f16; }
+  85% { background: var(--teal); }
+}
+@keyframes win-reveal {
+  0%, 38% { opacity: 0; color: #ffe45c; }
+  70% { opacity: 1; color: #ffe45c; }
+}
+@keyframes win-flame {
+  0% { transform: scale(.4, 0); }
+  22% { transform: scale(1.15, 1.15); }
+  34% { transform: scale(.95, .95); }
+  46% { transform: scale(1.05, 1.02); }
+  100% { transform: scale(.25, 0); }
+}
+@keyframes win-flicker {
+  0% { transform: scale(.4, 0); }
+  20%, 60% { transform: scale(1.05, 1.1); }
+  40% { transform: scale(.9, .8); }
+  100% { transform: scale(.3, 0); }
+}
+@keyframes win-spark {
+  15% { opacity: 1; }
+  to { opacity: 0; transform: translateY(-90px); }
 }
 
 @keyframes fade-in { from { opacity: 0; translate: 0 6px; } }
