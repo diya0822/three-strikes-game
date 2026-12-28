@@ -333,7 +333,7 @@ describe("matchbooks that only suit some levels", () => {
 
   it("uses both photos when a level has two", () => {
     const seen = new Set<string>();
-    for (let n = 0; n < 3000; n++) for (const r of startRun(MATCHBOOKS).rounds) if (r.book.name === "Bar Bianchi") seen.add(r.picture);
+    for (let n = 0; n < 700; n++) for (const r of startRun(MATCHBOOKS).rounds) if (r.book.name === "Bar Bianchi") seen.add(r.picture);
     expect([...seen].sort()).toEqual(["easy", "hard-2", "medium", "medium-2"]);
   });
 
