@@ -1,0 +1,7 @@
+# Not needed online: your original photos, the scores on this computer, and working files.
+matchbook-photos
+matchbook-review.html
+data
+.env*
+*.tsbuildinfo
+.DS_Store

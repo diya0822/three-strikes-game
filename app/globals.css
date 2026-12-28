@@ -1,0 +1,536 @@
+:root {
+  --darkest-wine: #3c191d;
+  --maroon: #722f37;
+  --rose: #a84551;
+  --deep-teal: #193c38;
+  --teal: #2f726a;
+  --light-teal: #45a89c;
+  --off-white: #f8f4f5;
+  --ink: #0d211e;
+
+  --press-time: 100ms;
+  --fade-out-time: 140ms;
+  --fade-in-time: 240ms;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--deep-teal); color: var(--off-white); }
+h1, p { margin: 0; }
+button, input { font: inherit; }
+button { cursor: pointer; border: 0; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--off-white); outline-offset: 3px; }
+h1:focus { outline: none; }
+
+.screen {
+  overflow-x: clip;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: calc(24px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));
+}
+.column {
+  width: 100%;
+  max-width: 440px;
+  max-height: 900px;
+  margin: 0 auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  text-align: center;
+}
+
+.status-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.status-bar h1 { font-size: inherit; }
+/* Equal sides keep the timer in the middle. */
+.status-bar > div { flex: 1 1 0; line-height: 1.3; text-align: left; }
+.status-bar .lives { min-height: 44px; display: flex; justify-content: flex-end; align-items: center; gap: 10px; }
+.pause-button { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 2px solid currentColor; border-radius: 12px; background: none; color: inherit; }
+.paused-sign { color: var(--maroon); font-size: 34px; font-weight: 700; }
+[data-paused="true"] .note { text-align: center; text-wrap: balance; }
+/* Keeps the timer round beside a four-digit score on the narrowest phones. */
+.status-bar .seconds { flex: none; }
+@media (max-width: 359px) { .status-bar { font-size: 13.5px; gap: 4px; } }
+/* Always a circle, so it reads as a timer. It turns red for the last few seconds. */
+.seconds {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--off-white);
+  border-radius: 50%;
+  background: var(--off-white);
+  color: var(--maroon);
+  font-size: 21px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.seconds[data-hurry="true"] { background: var(--rose); color: var(--off-white); }
+
+/* The countdown is a match lying across the top, burning from its head, on the right, to the left. */
+.burning-match { flex: none; height: 46px; margin-top: -4px; }
+.burning-match svg { display: block; overflow: visible; }
+.char { fill: #1b1415; stroke: #7a6d69; stroke-width: .8; }
+.burn-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: flicker 300ms ease-in-out infinite alternate; }
+.burn-flame.lick { opacity: .82; animation-duration: 420ms; animation-direction: alternate-reverse; }
+.burn-smoke { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; animation: puff 1.8s ease-out; }
+@keyframes puff { from { opacity: 0; transform: scale(.4); } 20%, 55% { opacity: .9; } to { opacity: 0; transform: translateY(-22px) scale(1.15); } }
+
+.tablecloth, .start-screen {
+  background-color: var(--teal);
+  background-image:
+    linear-gradient(90deg, rgba(255, 255, 255, .22) 50%, transparent 0),
+    linear-gradient(rgba(255, 255, 255, .22) 50%, transparent 0);
+  background-size: 56px 56px;
+}
+/* Paler under the matchbooks in play, so covers of any color stand out. */
+.tablecloth, .haul {
+  background-color: #d9eeea;
+  background-image:
+    linear-gradient(90deg, rgba(255, 255, 255, .5) 50%, transparent 0),
+    linear-gradient(rgba(255, 255, 255, .5) 50%, transparent 0);
+}
+.tablecloth {
+  height: clamp(240px, 38vh, 320px);
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 20px;
+}
+
+/* Photos come in any shape, so fit them inside the tablecloth. */
+.matchbook-photo {
+  display: block;
+  max-width: 84%;
+  max-height: 84%;
+  transform: rotate(-4deg);
+  box-shadow: 0 14px 22px rgba(0, 0, 0, .35);
+}
+.answers { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.mode-picker select {
+  appearance: none;
+  align-self: center;
+  height: 40px;
+  padding: 0 38px 0 16px;
+  border: 0;
+  border-radius: 10px;
+  background: #f8dcde url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M2 2l5 5 5-5' fill='none' stroke='%23722f37' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 14px center;
+  color: var(--darkest-wine);
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+.mode-picker select:disabled { opacity: 1; }
+.mode-toggle { display: flex; gap: 8px; }
+.mode-toggle button {
+  flex: 1;
+  min-height: 46px;
+  border: 2px solid var(--off-white);
+  border-radius: 23px;
+  background: transparent;
+  color: var(--off-white);
+  font-size: 15px;
+  font-weight: 700;
+}
+.mode-toggle button[aria-pressed="true"] { background: var(--off-white); color: var(--darkest-wine); }
+
+.choices { display: flex; flex-direction: column; gap: 8px; }
+.choice {
+  min-height: 48px;
+  border-radius: 12px;
+  background: var(--off-white);
+  color: var(--darkest-wine);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.guess-form { display: flex; gap: 8px; }
+.guess-form input {
+  flex: 1;
+  min-width: 0;
+  height: 52px;
+  padding: 0 14px;
+  border: 2px solid var(--darkest-wine);
+  border-radius: 12px;
+  background: var(--off-white);
+  color: var(--darkest-wine);
+  font-size: 17px;
+}
+.guess-form button {
+  padding: 0 18px;
+  border-radius: 12px;
+  background: var(--light-teal);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.banner { display: flex; flex-direction: column; padding: 18px; border-radius: 14px; }
+.banner.right { background: var(--teal); }
+.banner:is(.wrong, .late) { background: var(--rose); }
+.banner strong { font-size: 26px; }
+.banner small { margin-top: 4px; font-size: 14px; }
+.spelling-note { padding: 10px 14px; border-radius: 12px; background: #d9eeea; color: var(--ink); font-size: 15px; }
+.spelling-note strong { display: block; font-size: 17px; }
+.suggestion { display: flex; flex-direction: column; gap: 10px; }
+.suggestion p { font-size: 18px; }
+.suggestion button { padding: 8px 14px; overflow-wrap: anywhere; }
+.main-button {
+  min-height: 56px;
+  flex: none;
+  border-radius: 14px;
+  background: var(--light-teal);
+  color: var(--ink);
+  font-size: 19px;
+  font-weight: 700;
+}
+
+/* The start screen is one closed matchbook lying on the tablecloth. */
+.start {
+  flex: none;
+  max-height: none;
+  margin: auto;
+  gap: 0;
+  border-radius: 10px 10px 4px 4px;
+  /* The fold along the top, where the cover bends over. */
+  background: linear-gradient(rgba(248, 244, 245, .2), rgba(60, 25, 29, .35) 7px, transparent 16px) var(--maroon);
+  box-shadow: 0 2px 3px rgba(0, 0, 0, .4), 0 22px 36px rgba(0, 0, 0, .45);
+}
+.front-cover {
+  container-type: inline-size;
+  margin: 26px 14px 0;
+  padding: 22px 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  border: 2px solid rgba(248, 244, 245, .55);
+  border-radius: 6px;
+}
+.cover-title { display: flex; flex-direction: column; gap: 16px; }
+/* The title is the cover art: two words, stacked, and smaller when the window is short. */
+.start h1 { font-size: min(18cqi, 52vh - 260px); line-height: .95; letter-spacing: -.02em; }
+.start h1 span { display: block; }
+.cover-title p { font-size: 17px; line-height: 1.45; text-wrap: balance; }
+.mode-picker { display: flex; flex-direction: column; gap: 10px; font-size: 15px; font-weight: 700; }
+
+/* Short phones, or phones with the browser's bars showing: fit the whole matchbook without scrolling. */
+@media (max-height: 620px) {
+  .start-screen { padding: calc(12px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom)); }
+  .front-cover { margin-top: 18px; padding: 12px 12px 10px; gap: 12px; }
+  .cover-title { gap: 10px; }
+  .start h1 { font-size: min(18cqi, 40px); }
+  .cover-title p { font-size: 15px; line-height: 1.4; }
+  .play .tablecloth { height: 174px; }
+  .burning-match { height: 38px; margin-top: -10px; }
+  .seconds { width: 34px; height: 34px; font-size: 17px; }
+}
+
+/* The striker flap, folded up over the cover and stapled. Striker.tsx relies on these heights. */
+.strike { flex: none; }
+/* Between the resting match and the flap. It clears out of the way of the flame. */
+.strike .link-button {
+  position: absolute;
+  inset: 56px 0 auto;
+  padding: 0 14px;
+  font-size: 14px;
+  line-height: 1.3;
+  text-wrap: balance;
+  transition: opacity 200ms ease-out;
+}
+.strike-area[data-lit="true"] .link-button { opacity: 0; }
+.strike-area {
+  position: relative;
+  container-type: inline-size;
+  height: 214px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+}
+.strike-area:active { cursor: grabbing; }
+.strike-area[data-lit="true"] { cursor: default; }
+.striker {
+  position: absolute;
+  inset: auto 0 0;
+  height: 110px;
+  padding: 10px 0 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-radius: 2px 2px 4px 4px;
+  background: var(--off-white);
+  /* Teal stands out from the maroon around it. */
+  color: var(--teal);
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 26px;
+  /* The flap's shadow falls up onto the cover. */
+  box-shadow: 0 -3px 7px rgba(0, 0, 0, .4), inset 0 1px 0 #fff;
+}
+.staple {
+  width: 38px;
+  height: 4px;
+  margin: 0 auto;
+  border-radius: 2px;
+  background: linear-gradient(#e3e3e3, #8b8b8b);
+  box-shadow: 0 1px 1px rgba(60, 25, 29, .5);
+}
+.strip {
+  height: 42px;
+  background-color: #7d343d;
+  background-image:
+    radial-gradient(rgba(248, 244, 245, .6) .8px, transparent 1.3px),
+    radial-gradient(rgba(60, 25, 29, .85) 1px, transparent 1.5px),
+    radial-gradient(rgba(248, 244, 245, .35) .6px, transparent 1.1px);
+  background-size: 7px 5px, 5px 7px, 11px 9px;
+  background-position: 0 0, 3px 2px, 1px 4px;
+}
+.match { position: absolute; left: 0; top: 0; pointer-events: none; }
+/* Lying flat and centered. It turns around its head, which is 39px, 197.6px into the drawing. */
+.match[data-resting="true"] { transform: translate(calc(50cqw + 49px), -163.6px); }
+.match svg { display: block; overflow: visible; transform-origin: 39px 197.6px; transition: transform 160ms ease-out; }
+.match[data-resting="true"] svg { transform: rotate(-90deg); }
+.match[data-glide="return"] { transition: transform 260ms ease-out; }
+.match[data-glide="swipe"] { transition: transform 340ms ease-in; }
+
+/* Lit: the match lifts and turns head-up, its head chars, and the flame stays pointing up. */
+.match[data-glide="lift"], .match[data-glide="lift"] :is(svg, .flame-upright) { transition: transform 420ms ease-in-out; }
+.match[data-glide="lift"] svg { transform: rotate(140deg); }
+.match[data-glide="lift"] .flame-upright { transform: rotate(-140deg); }
+.flame-upright { transform-origin: 30px 152px; }
+.match-head { fill: var(--rose); }
+.charred { opacity: 0; }
+[data-lit="true"] .match-head { fill: #1d1311; transition: fill 350ms ease-out; }
+[data-lit="true"] .charred { opacity: 1; transition: opacity 700ms ease-out; }
+.flame {
+  transform-origin: 30px 112px;
+  animation: ignite 220ms ease-out backwards, flicker 360ms 220ms ease-in-out infinite alternate;
+}
+@keyframes ignite { from { transform: scale(.1); } 70% { transform: scale(1.2); } }
+@keyframes flicker { to { transform: scale(.95, 1.08) skewX(-3deg); } }
+
+.burned-out-screen { background: var(--darkest-wine); }
+.burned-out {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  text-align: center;
+  animation: burn-out ease-in-out both;
+}
+.burned-out .screen-heading { font-size: clamp(48px, 15vw, 58px); }
+.smoke { animation: smoke 2.4s ease-in-out infinite alternate; transform-origin: 30px 33px; }
+@keyframes burn-out { 0%, 100% { opacity: 0; } 10%, 84% { opacity: 1; } }
+@keyframes smoke { from { transform: scaleX(-.7); opacity: .5; } to { transform: scale(1, 1.06); } }
+
+/* Between levels. */
+.level-up-screen { background: var(--maroon); align-items: center; cursor: pointer; }
+.level-up { max-width: 340px; margin: auto; display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center; animation: fade-in 260ms ease-out backwards; }
+.new-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: catch-fire 420ms 350ms ease-out backwards; }
+@keyframes catch-fire { 0% { transform: scale(0); } 65% { transform: scale(1.35); } }
+
+/* After Burned out, the results fade up slowly out of the dark wine. */
+.results-screen[data-burned-out="true"] { animation: from-wine 1.2s ease-in backwards; }
+.results-screen[data-burned-out="true"] .long { animation-duration: 1.2s; }
+@keyframes from-wine { from { background: var(--darkest-wine); } to { background: var(--deep-teal); } }
+
+/* Results, guest book and Regulars: these grow with their lists instead of stopping at 900px. */
+.long {
+  flex: none;
+  max-height: none;
+  min-height: min(100vh - 44px - env(safe-area-inset-top) - env(safe-area-inset-bottom), 900px);
+  min-height: min(100dvh - 44px - env(safe-area-inset-top) - env(safe-area-inset-bottom), 900px);
+}
+.screen-heading { font-size: 40px; line-height: 1.08; }
+.lead { font-size: 17px; line-height: 1.45; }
+.note { font-size: 14px; }
+.form-error { font-weight: 700; }
+.form-error:empty { display: none; }
+.bottom-actions { margin-top: auto; padding-top: 10px; display: flex; flex-direction: column; gap: 14px; }
+.ghost-button {
+  min-height: 48px;
+  border: 2px solid currentColor;
+  border-radius: 14px;
+  background: none;
+  color: inherit;
+  font-size: 16px;
+  font-weight: 700;
+}
+.button-pair { display: flex; gap: 12px; }
+.button-pair button { flex: 1; padding-inline: 8px; text-wrap: balance; }
+.results-screen .share-buttons .button-pair button { flex: 1 1 auto; font-size: 16px; }
+@media (min-width: 360px) { .results-screen .button-pair button { white-space: nowrap; } }
+/* Teal on every screen, including Regulars, where other buttons are maroon. */
+.screen .share-buttons .main-button { background: var(--light-teal); color: var(--ink); font-size: 17px; }
+@media (max-width: 359px) { .screen .share-buttons .button-pair button { flex: 1; padding-inline: 2px; font-size: 15px; } }
+.results-screen .share-game { border-color: var(--rose); background: var(--rose); color: var(--off-white); }
+.share-buttons .note { text-align: center; overflow-wrap: anywhere; }
+.share-buttons .note:not(:empty) { margin-top: 10px; }
+a:is(.main-button, .ghost-button) { display: grid; place-items: center; text-decoration: none; }
+.link-button { min-height: 44px; background: none; color: inherit; text-decoration: underline; }
+/* The haul: small matchbooks spread out on the cloth, each at its own angle. */
+.haul {
+  margin: 0;
+  padding: 16px 8px;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px 6px;
+  border-radius: 20px;
+  color: var(--ink);
+}
+.haul li {
+  width: 104px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: drop-in 320ms ease-out backwards;
+}
+.haul-picture { height: 104px; margin-bottom: 8px; display: flex; align-items: center; justify-content: center; }
+.haul img { max-width: 92px; max-height: 100px; box-shadow: 0 6px 10px rgba(0, 0, 0, .3); transform: rotate(-5deg); }
+.haul li:nth-child(3n + 2) img { transform: rotate(3deg); }
+.haul li:nth-child(4n + 3) img { transform: rotate(7deg); }
+.haul strong { font-size: 14px; line-height: 1.2; }
+.haul small { font-size: 12px; }
+@keyframes drop-in { from { opacity: 0; transform: translateY(-16px) scale(1.15); } }
+
+.missed { display: flex; align-items: center; gap: 16px; text-align: left; }
+.missed .tablecloth { width: 132px; height: 132px; }
+.missed p { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.missed strong { font-size: 20px; line-height: 1.2; }
+.missed small { font-size: 14px; }
+
+/* The picture is as tall as fits with its buttons on screen. */
+.share-card {
+  height: max(240px, min(100dvh - 342px, 640px));
+  margin: 0 auto;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--teal);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, .35);
+}
+.share-card img { display: block; width: 100%; height: 100%; }
+/* Equal sides keep the heading in the middle, beside the X. */
+.share-top { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; }
+.share-top .screen-heading { grid-column: 2; font-size: min(30px, 7.4vw); }
+@media (max-width: 359px) { .share-top .screen-heading { font-size: 21px; } }
+.close-button { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; background: none; color: inherit; }
+
+.guest-book-screen { background: var(--maroon); }
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 700; text-align: left; }
+.field input {
+  height: 52px;
+  padding: 0 14px;
+  border: 2px solid var(--darkest-wine);
+  border-radius: 12px;
+  background: var(--off-white);
+  color: var(--darkest-wine);
+  font-size: 17px;
+}
+
+.regulars-screen { background: var(--off-white); color: var(--darkest-wine); }
+.regulars-screen :focus-visible { outline-color: var(--darkest-wine); }
+.regulars-screen .main-button { background: var(--maroon); color: var(--off-white); }
+.regulars-screen .play-again, .regulars-screen .share-buttons .button-pair button { min-height: 40px; padding-block: 0; font-size: 16px; }
+.regulars-screen .mode-toggle button { border-color: var(--maroon); color: var(--maroon); }
+.regulars-screen .mode-toggle button[aria-pressed="true"] { background: var(--maroon); color: var(--off-white); }
+.curve-card { padding: 18px 16px 12px; border-radius: 12px; background: #fff; }
+.curve-card h2 { margin: 0 0 2px; font-size: 21px; line-height: 1.2; }
+.curve-card p { font-size: 14px; text-wrap: balance; }
+.curve { margin-top: 10px; border-radius: 6px; touch-action: pan-y; cursor: crosshair; }
+.curve svg { display: block; }
+.curve text { fill: #6b4a4e; font-size: 13px; font-variant-numeric: tabular-nums; }
+.curve .curve-label { fill: var(--darkest-wine); font-size: 15px; font-weight: 700; paint-order: stroke; stroke: #fff; stroke-width: 5px; stroke-linejoin: round; }
+.curve-grid { stroke: #ece2e3; }
+.curve-fill { fill: var(--maroon); opacity: .09; }
+.curve-line { fill: none; stroke: var(--maroon); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 1; animation: draw 900ms ease-out backwards; }
+.curve-drop { stroke: var(--maroon); stroke-width: 1.5; stroke-dasharray: 3 4; }
+.curve-dot { fill: var(--maroon); stroke: #fff; stroke-width: 2.5; }
+@keyframes draw { from { stroke-dashoffset: 1; } }
+.empty-board { padding: 32px 16px; border-radius: 12px; background: #fff; }
+.board { width: 100%; border-collapse: collapse; border-radius: 12px; overflow: hidden; background: #fff; font-size: 15px; line-height: 1.25; text-align: left; font-variant-numeric: tabular-nums; }
+.board :is(th, td) { padding: 8px 6px; }
+.board :is(th, td):first-child { width: 1%; padding-left: 14px; }
+.board :is(th, td):last-child { width: 1%; padding-right: 14px; text-align: right; }
+.board th { padding-block: 7px; color: #6b4a4e; font-size: 12px; }
+.board td { border-top: 1px solid #ece2e3; }
+.board td:nth-child(2) { overflow-wrap: anywhere; }
+.board td:is(:first-child, :last-child) { font-weight: 700; }
+.board small { font-size: 13px; opacity: .8; }
+.board tr[data-apart="true"] td { border-top: 2px dashed var(--maroon); }
+.board tr[data-player="true"] { background: var(--maroon); color: var(--off-white); }
+
+@media (min-width: 800px) {
+  .results-screen .long { max-width: 600px; }
+  .haul li { width: 134px; }
+  .haul-picture { height: 134px; }
+  .haul img { max-width: 120px; max-height: 130px; }
+  .play {
+    max-width: 1040px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px 64px;
+    align-content: center;
+    align-items: center;
+  }
+  .play :is(.status-bar, .burning-match) { grid-column: 1 / -1; }
+  .seconds { width: 56px; height: 56px; font-size: 28px; }
+  .play .tablecloth { height: clamp(320px, 62vh, 460px); }
+}
+
+/* While a phone's keyboard is open, the round fills exactly the space above it, and the picture takes what's left. */
+.screen[data-keyboard="true"] {
+  position: fixed;
+  left: 0;
+  right: 0;
+  min-height: 0;
+  padding: calc(8px + env(safe-area-inset-top)) 20px 10px;
+  overflow-y: auto;
+}
+[data-keyboard="true"] .play { display: flex; max-width: 440px; max-height: none; gap: 8px; }
+[data-keyboard="true"] .seconds { width: 34px; height: 34px; font-size: 17px; }
+[data-keyboard="true"] .status-bar .lives { min-height: 38px; }
+[data-keyboard="true"] .pause-button { height: 38px; }
+[data-keyboard="true"] .burning-match { height: 38px; margin-top: -8px; }
+[data-keyboard="true"] .play .tablecloth { flex: 1 1 0; height: auto; min-height: 110px; }
+
+/* Motion: buttons dip when pressed, the picked answer holds, and rounds fade across. */
+button { transition: transform var(--press-time) ease-out, opacity var(--fade-out-time) ease-out; }
+button:active, .choice[data-picked="true"] { transform: scale(.97); }
+[data-pending="answer"] .choice[data-picked="false"], [data-pending="answer"] :is(.guess-form, .suggestion) { opacity: .45; }
+
+.matchbook-photo, .banner, .guess-form { transition: opacity var(--fade-out-time) ease-out; }
+[data-pending="next"] :is(.matchbook-photo, .banner, .main-button) { opacity: 0; }
+
+.matchbook-photo, .choices, .guess-form, .suggestion, .banner, [role="status"] + .main-button, .start, .long {
+  animation: fade-in var(--fade-in-time) ease-out backwards;
+}
+
+/* A miss shakes the matchbook and the result. The last miss goes straight to Burned out, so its heading shakes instead. */
+.play:is([data-result="wrong"], [data-result="late"]) :is(.tablecloth, .banner) { animation: shake 480ms ease-in-out; }
+.burned-out .screen-heading { animation: shake 480ms 300ms ease-in-out; }
+@keyframes shake {
+  15%, 45%, 75% { translate: -10px 0; }
+  30%, 60% { translate: 10px 0; }
+  90% { translate: 5px 0; }
+}
+
+@keyframes fade-in { from { opacity: 0; translate: 0 6px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  button:active { transform: none; }
+}

@@ -1,0 +1,11 @@
+node_modules
+.next
+next-env.d.ts
+*.tsbuildinfo
+.env*
+data
+.DS_Store
+.vercel
+matchbook-photos
+matchbook-review.html
+matchbook-art
