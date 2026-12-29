@@ -10,6 +10,8 @@
     "typecheck": "tsc --noEmit",
     "scores": "node scripts/scores.mjs",
     "scores:online": "node --env-file=.env.online scripts/scores.mjs",
+    "players": "node scripts/players.mjs",
+    "players:online": "node --env-file=.env.online scripts/players.mjs",
     "covers": "node scripts/covers.mjs"
   },
   "dependencies": {

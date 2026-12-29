@@ -5,6 +5,7 @@ import { seeBoards, signGuestBook } from "@/app/actions";
 import { HANDLE_MAX, NAME_MAX } from "@/game/config";
 import type { RunView } from "@/game/view";
 import type { Boards } from "@/server/store";
+import { countTap } from "./countTap";
 import ScreenHeading from "./ScreenHeading";
 
 type Props = { run: RunView; onBoards: (boards: Boards) => void };
@@ -39,6 +40,7 @@ export default function GuestBookScreen({ run, onBoards }: Props) {
   /** Goes to the leaderboard without posting. */
   async function skip() {
     if (posting) return;
+    countTap(run.id, "skip-name");
     setPosting(true);
     setError("");
     try {

@@ -50,6 +50,11 @@ async function main() {
     ? createClient({ url: online, authToken: process.env.TURSO_AUTH_TOKEN })
     : createClient({ url: `file:${file}`, timeout: 5000 });
   if (online) console.log("The online leaderboard:");
+  // The game makes these too, but this may run before the game has.
+  await db.batch([
+    "CREATE TABLE IF NOT EXISTS started (run_id TEXT PRIMARY KEY, mode TEXT NOT NULL, started_at INTEGER NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS taps (run_id TEXT NOT NULL, tap TEXT NOT NULL, tapped_at INTEGER NOT NULL, PRIMARY KEY (run_id, tap))",
+  ], "write");
 
   if (command === "list") {
     const { rows } = await db.execute(
@@ -63,13 +68,16 @@ async function main() {
     }
   } else if (command === "delete" && /^\d+$/.test(id ?? "")) {
     // It stops counting toward the percentile too.
-    const [, { rowsAffected }] = await db.batch(
+    const { rowsAffected } = (await db.batch(
       [
-        { sql: "DELETE FROM finished WHERE run_id = (SELECT run_id FROM scores WHERE id = ?)", args: [Number(id)] },
+        ...["finished", "started", "taps"].map((table) => ({
+          sql: `DELETE FROM ${table} WHERE run_id = (SELECT run_id FROM scores WHERE id = ?)`,
+          args: [Number(id)],
+        })),
         { sql: "DELETE FROM scores WHERE id = ?", args: [Number(id)] },
       ],
       "write",
-    );
+    )).at(-1);
     console.log(rowsAffected ? `Deleted score #${id}.` : `There is no score #${id}.`);
   } else if (command === "samples" && id === "remove") {
     const [, { rowsAffected }] = await db.batch(removeSamples, "write");

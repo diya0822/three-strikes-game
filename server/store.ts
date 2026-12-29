@@ -4,6 +4,7 @@ import { createClient, type Client, type InStatement, type ResultSet } from "@li
 import { LEADERBOARD_SIZE, POST_LIMIT, POST_LIMIT_MINUTES } from "@/game/config";
 import type { ScoreCounts } from "@/game/percentile";
 import type { LastSeen, Run } from "@/game/run";
+import type { Tap } from "@/game/taps";
 import type { AnswerMode } from "@/game/view";
 import type { Signature } from "./names";
 import { PHONE_MEMORY_DAYS } from "./phone";
@@ -40,6 +41,13 @@ async function open(): Promise<Client> {
     CREATE TABLE IF NOT EXISTS finished (
       run_id TEXT PRIMARY KEY, mode TEXT NOT NULL, score INTEGER NOT NULL, finished_at INTEGER NOT NULL
     );
+    -- Kept for good, unlike runs, to count how many games are played each day.
+    CREATE TABLE IF NOT EXISTS started (run_id TEXT PRIMARY KEY, mode TEXT NOT NULL, started_at INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS taps (
+      run_id TEXT NOT NULL, tap TEXT NOT NULL, tapped_at INTEGER NOT NULL, PRIMARY KEY (run_id, tap)
+    );
+    -- When the counting began, so earlier games don't make the buttons look ignored.
+    INSERT OR IGNORE INTO taps VALUES ('', 'counting-began', ${Date.now()});
     CREATE TABLE IF NOT EXISTS recent_posts (address TEXT NOT NULL, posted_at INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS seen (
       phone TEXT NOT NULL, matchbook TEXT NOT NULL, seen_at INTEGER NOT NULL, PRIMARY KEY (phone, matchbook)
@@ -51,6 +59,11 @@ async function open(): Promise<Client> {
     -- Only once: scores posted before every finished game was counted.
     INSERT OR IGNORE INTO finished SELECT run_id, mode, score, posted_at FROM scores
       WHERE NOT EXISTS (SELECT 1 FROM finished);
+    -- Only once: games from before starts were counted. Finished games missing from the percentile were tests.
+    INSERT OR IGNORE INTO started
+      SELECT id, mode, started_at FROM runs
+        WHERE (json_extract(state, '$.status') <> 'over' OR id IN (SELECT run_id FROM finished))
+          AND NOT EXISTS (SELECT 1 FROM started);
   `);
   return db;
 }
@@ -75,6 +88,7 @@ export async function createRun(id: string, { mode, run }: SavedRun, now = Date.
     [
       { sql: "DELETE FROM runs WHERE started_at < ?", args: [now - RUN_LIFETIME] },
       { sql: "INSERT INTO runs VALUES (?, ?, ?, ?)", args: [id, mode, JSON.stringify(run), now] },
+      { sql: "INSERT INTO started VALUES (?, ?, ?)", args: [id, mode, now] },
     ],
     "write",
   );
@@ -108,6 +122,11 @@ export async function updateRun(id: string, change: (saved: SavedRun) => Run): P
     if (rowsAffected > 0) return { mode: saved.mode, run };
   }
   throw new Error("This run is changing too quickly.");
+}
+
+/** Counts a button once per finished game, however often it's pressed. */
+export async function saveTap(runId: string, tap: Tap, now = Date.now()) {
+  await query("INSERT OR IGNORE INTO taps SELECT run_id, ?, ? FROM finished WHERE run_id = ?", tap, now, runId);
 }
 
 /** Notes that a phone has been shown a matchbook. Matchbooks it never reached don't count. */

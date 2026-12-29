@@ -22,6 +22,7 @@ Then open http://localhost:3000. `npm test` checks the game rules.
 - `app/actions.ts`: what the browser can ask the server to do
 - `server/`: the database, and the checks on names and handles
 - `components/`: one file per screen, plus the matchbook cover
+- `game/taps.ts`: the buttons counted after a game
 - `game/message.ts`: the text "Share the game" sends
 - `components/shareCard.ts`: draws the story-sized picture people share. Its web address is `SHARE_ADDRESS` in `game/config.ts`.
 - `app/globals.css`: colors and layout
@@ -45,6 +46,13 @@ Games left partway don't count.
     npm run scores delete 12    # delete score number 12, from the percentile too
     npm run scores samples add     # fill both leaderboards with made-up scores
     npm run scores samples remove  # take the made-up scores out again
+
+## Who's playing
+
+    npm run players            # games started and finished each day, and what players press afterwards
+    npm run players:online     # the same for the live game
+
+The buttons after a game, such as "Share the game", are counted once per game. Made-up scores are left out.
 
 ## Online
 

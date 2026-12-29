@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import type { RunView } from "@/game/view";
+import type { Tap } from "@/game/taps";
+import { countTap } from "./countTap";
 import ScreenHeading from "./ScreenHeading";
 import { CARD, drawShareCard } from "./shareCard";
 
@@ -39,8 +41,9 @@ export default function ShareScreen({ run, beaten, onBack }: Props) {
     };
   }, [run, beaten]);
 
-  async function share() {
+  async function share(tap: Tap) {
     if (!card) return;
+    countTap(run.id, tap);
     setProblem("");
     try {
       await navigator.share({ files: [card.file] });
@@ -71,16 +74,18 @@ export default function ShareScreen({ run, beaten, onBack }: Props) {
         </div>
         <p className="form-error" role="alert">{problem}</p>
         <div className="bottom-actions">
-          {card?.canShare && <button className="main-button" onClick={share}>Share to story</button>}
+          {card?.canShare && <button className="main-button" onClick={() => share("share-story")}>Share to story</button>}
           {/* iPhones put downloads in Files. Only their share menu, or holding the picture, can save to Photos. */}
-          {card?.apple && card.canShare && <button className="ghost-button" onClick={share}>Save picture</button>}
+          {card?.apple && card.canShare && (
+            <button className="ghost-button" onClick={() => share("save-picture")}>Save picture</button>
+          )}
           {card?.apple && (
             <p className="note save-note">
               {card.canShare ? "To save it to your photos, choose “Save Image”." : "Press and hold the picture to save it to your photos."}
             </p>
           )}
           {card && !card.apple && (
-            <a className={card.canShare ? "ghost-button" : "main-button"} href={card.url} download={card.file.name}>
+            <a className={card.canShare ? "ghost-button" : "main-button"} href={card.url} download={card.file.name} onClick={() => countTap(run.id, "save-picture")}>
               Save picture
             </a>
           )}

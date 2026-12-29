@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { SHARE_ADDRESS } from "@/game/config";
 import { shareMessage } from "@/game/message";
 import type { RunView } from "@/game/view";
+import { countTap } from "./countTap";
 
 type Props = {
   run: RunView;
@@ -19,10 +20,12 @@ export default function ShareGamePair({ run, children }: Props) {
     const text = shareMessage(run.pocketed.length);
     const url = SHARE_ADDRESS ? `https://${SHARE_ADDRESS}` : window.location.origin;
     setNote("");
+    countTap(run.id, "share-game");
 
     if (typeof navigator.share === "function") {
       try {
-        return await navigator.share({ text, url });
+        await navigator.share({ text, url });
+        return countTap(run.id, "share-game-sent");
       } catch (error) {
         // Closing the share menu isn't a problem.
         if ((error as Error).name === "AbortError") return;

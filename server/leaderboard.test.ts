@@ -5,7 +5,8 @@ import { answerRound, nextRound, startRun, type Run } from "@/game/run";
 import { viewRun, type AnswerMode } from "@/game/view";
 import { checkSignature } from "./names";
 import { PHONE_MEMORY_DAYS } from "./phone";
-import { createRun, loadRun, markSeen, postScore, readBoards, readSeen, updateRun } from "./store";
+import { createRun, loadRun, markSeen, postScore, readBoards, readSeen, saveTap, updateRun } from "./store";
+import { POST as sendTap } from "@/app/api/tap/route";
 
 beforeEach(() => {
   process.env.LEADERBOARD_DB = ":memory:";
@@ -127,6 +128,22 @@ it("counts one answer when several arrive at once", async () => {
   // Everyone is told the same thing: whatever the first answer did.
   for (const answer of answers) expect(answer?.run).toEqual(saved?.run);
   expect(await updateRun("made-up", (saved) => saved.run)).toBeNull();
+});
+
+it("counts a button once per finished game, and ignores anything else", async () => {
+  await post(1);
+  const id = `run-${count - 1}`;
+  await createRun("unfinished", { mode: "type", run: startRun(SAMPLES) });
+  const send = async (body: string) => (await sendTap(new Request("http://x/api/tap", { method: "POST", body }))).status;
+  const tap = (runId: unknown, name: unknown) => send(JSON.stringify({ runId, tap: name }));
+  expect([await tap(id, "share-game"), await tap(id, "share-game"), await tap(id, "play-again")]).toEqual([204, 204, 204]);
+  expect([await tap("unfinished", "share-game"), await tap("made-up", "share-game")]).toEqual([204, 204]);
+  expect([await tap(id, "other"), await tap(5, "share-game"), await send("not json"), await send("null")]).toEqual([400, 400, 400, 400]);
+  await saveTap(id, "share-game");
+  const db = await (globalThis as unknown as { gameDb: Promise<import("@libsql/client").Client> }).gameDb;
+  const { rows } = await db.execute("SELECT run_id, tap FROM taps WHERE run_id <> '' ORDER BY tap");
+  expect(rows.map((row) => [row.run_id, row.tap])).toEqual([[id, "play-again"], [id, "share-game"]]);
+  expect((await db.execute("SELECT COUNT(*) AS n FROM started")).rows[0].n).toBe(2);
 });
 
 describe("guest book", () => {

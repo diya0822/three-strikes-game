@@ -5,6 +5,7 @@ import { LEADERBOARD_SIZE } from "@/game/config";
 import { percentBeaten, wholePercent } from "@/game/percentile";
 import type { AnswerMode, RunView } from "@/game/view";
 import type { Boards } from "@/server/store";
+import { countTap } from "./countTap";
 import ModeToggle from "./ModeToggle";
 import PercentileCurve from "./PercentileCurve";
 import ScreenHeading from "./ScreenHeading";
@@ -31,7 +32,15 @@ export default function RegularsScreen({ boards, run, onShare, onAgain }: Props)
         <ScreenHeading>Regulars</ScreenHeading>
         <p className="note" id="board-label">Top matchbook grabbers</p>
         <ModeToggle mode={mode} onChange={setMode} labelledBy="board-label" />
-        <button className="main-button play-again" onClick={onAgain}>Play again</button>
+        <button
+          className="main-button play-again"
+          onClick={() => {
+            countTap(run.id, "play-again");
+            onAgain();
+          }}
+        >
+          Play again
+        </button>
         {counts.length > 0 && (
           <PercentileCurve key={mode} counts={counts} playerScore={playerScore} />
         )}
@@ -39,7 +48,10 @@ export default function RegularsScreen({ boards, run, onShare, onAgain }: Props)
           <ShareGamePair run={run}>
             <button
               className="main-button"
-              onClick={() => onShare(wholePercent(percentBeaten(counts, playerScore, playerScore)))}
+              onClick={() => {
+                countTap(run.id, "share-results");
+                onShare(wholePercent(percentBeaten(counts, playerScore, playerScore)));
+              }}
             >
               Share results
             </button>

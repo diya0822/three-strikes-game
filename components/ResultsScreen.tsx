@@ -1,4 +1,5 @@
 import type { RunView } from "@/game/view";
+import { countTap } from "./countTap";
 import MatchbookCover from "./MatchbookCover";
 import ScreenHeading from "./ScreenHeading";
 import ShareGamePair from "./ShareGamePair";
@@ -14,7 +15,15 @@ export default function ResultsScreen({ run, onSeeBoards }: Props) {
 
         {/* Above the matchbooks, so a long list never pushes these off the screen. */}
         <ShareGamePair run={run}>
-          <button className="main-button" onClick={onSeeBoards}>See the leaderboard</button>
+          <button
+            className="main-button"
+            onClick={() => {
+              countTap(run.id, "see-leaderboard");
+              onSeeBoards();
+            }}
+          >
+            See the leaderboard
+          </button>
         </ShareGamePair>
 
         {run.pocketed.length > 0 && (
